@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About the kelp canopy data</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --band: #e1e4e8; --mean: #5a6068;
+  --conf-low: #84b9f3; --conf-medium: #257de0; --conf-high: #0f4a96; --critical: #dc3c3d; --warning: #fbb315;
+  --land: #ecebe7; --coast: #c4c2bb; --sea: #ffffff; --range: #8a9099; --range-fill: #e3e6ea; --canopy: #f0148c;
+  --link: #1757ac;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --band: #2e3135; --mean: #a9aeb4;
+    --conf-low: #1757ac; --conf-medium: #338ced; --conf-high: #9dc8f7; --critical: #dc3c3d; --warning: #fbb315;
+    --land: #26282b; --coast: #3d4045; --sea: #191919; --range: #8d9299; --range-fill: #33373c; --canopy: #ff5cb0;
+    --link: #84b9f3;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --band: #2e3135; --mean: #a9aeb4;
+  --conf-low: #1757ac; --conf-medium: #338ced; --conf-high: #9dc8f7; --critical: #dc3c3d; --warning: #fbb315;
+  --land: #26282b; --coast: #3d4045; --sea: #191919; --range: #8d9299; --range-fill: #33373c; --canopy: #ff5cb0;
+  --link: #84b9f3;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body.viz-root { margin: 0; background: var(--page); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 40px; display: grid; gap: 16px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; font-weight: 650; }
+h2 { font-size: 15px; margin: 0; font-weight: 600; }
+a { color: var(--link); }
+.sub, .note { color: var(--text-secondary); margin: 0; }
+.note { font-size: 12.5px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
+.card-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+button { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--axis);
+  border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+button:hover { background: var(--page); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-secondary); font-size: 12.5px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.key-line { width: 18px; height: 0; border-top: 3px solid; border-radius: 2px; }
+.key-line.dash { width: 22px; border-top-style: dashed; border-radius: 0; }
+.key-box { width: 11px; height: 11px; border-radius: 2px; }
+.key-ring { width: 11px; height: 11px; border-radius: 50%; border: 2px solid; }
+.key-dot { width: 11px; height: 11px; border-radius: 50%; }
+.chart { position: relative; margin-top: 8px; }
+.chart svg, .panel svg { display: block; width: 100%; overflow: visible; }
+.chart text, .panel text { fill: var(--text-secondary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.panels { display: grid; gap: 18px; margin-top: 12px; }
+.panel { position: relative; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; }
+.panel-head h3 { font-size: 14px; margin: 0; font-weight: 600; }
+.panel-head span { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.14); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; min-width: 240px; z-index: 5; }
+.tip .when { color: var(--text-secondary); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.tip .row b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.tip .row span.nm, .tip .row.foot { color: var(--text-secondary); }
+.tip .row .with { width: 5.5em; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.tip .row.head { color: var(--text-secondary); font-size: 11.5px; }
+.tip .row.head span:first-child { margin-left: auto; }
+.tip .total { border-top: 1px solid var(--grid); margin-top: 4px; padding-top: 4px; }
+.scroll { max-height: 340px; overflow: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 500; background: var(--surface-1); }
+thead { position: sticky; top: 0; }
+th.span { text-align: center; }
+th:first-child, td:first-child { text-align: left; }
+footer { color: var(--text-secondary); font-size: 12.5px; display: grid; gap: 6px; }
+footer p { margin: 0; }
+
+/* static maps */
+.maps { display: grid; gap: 18px; margin-top: 12px; }
+.maps-row { display: flex; gap: 16px; align-items: flex-start; }
+.maps figure { margin: 0; min-width: 0; }
+.maps svg { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+.maps figcaption { margin-top: 6px; }
+.maps figcaption b { display: block; font-size: 14px; font-weight: 600; }
+.maps figcaption span { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) {
+  .maps-row { flex-direction: column; }
+  .maps figure { flex: none !important; width: 100%; }
+}
+
+/* prose */
+.prose { display: grid; gap: 12px; }
+.prose h2 { font-size: 17px; margin-top: 8px; }
+.prose p, .prose ul { margin: 0; }
+.prose ul { padding-left: 20px; display: grid; gap: 4px; }
+.todo { background: #fff3c4; color: #5c4400; border-radius: 4px; padding: 0 4px; }
+.compare td, .compare th { white-space: normal; text-align: left; vertical-align: top; }
+
+/* index: embedded parts */
+.part { display: grid; gap: 8px; }
+.part iframe { width: 100%; border: 0; display: block; }
+pre.code { background: var(--page); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; overflow-x: auto;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0; }
+
+/* ?embed=1: the plot alone, for an iframe on another site */
+.embed body.viz-root { background: transparent; }
+.embed .wrap { padding: 0; max-width: none; gap: 10px; }
+.embed .page-head, .embed footer.page-foot { display: none; }
+.embed .card { border: 0; border-radius: 0; padding: 2px; background: transparent; }
+.no-title .card-head h2 { display: none; }
+
+/* Area map and table */
+.areamap { height: 600px; border-radius: 8px; background: var(--page); border: 1px solid var(--border); margin-top: 8px; z-index: 0; }
+@media (max-width: 620px) { .areamap { height: 420px; } }
+.map-msg { display: grid; place-items: center; height: 100%; color: var(--text-secondary); padding: 20px; text-align: center; }
+.zoom-to { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.zoom-to button { padding: 3px 10px; font-size: 12.5px; }
+.leaflet-container { font: inherit; }
+.leaflet-tooltip { font: 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #191919; }
+.leaflet-tooltip b { font-variant-numeric: tabular-nums; }
+.areas-table { overflow-x: auto; }
+.areas-table th:nth-child(3), .areas-table td:nth-child(3) { padding-right: 28px; }
+.areas-table th.left, .areas-table td.left { text-align: left; }
+.areas-table th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.areas-table td:first-child { white-space: normal; min-width: 150px; }
+.areas-table th, .areas-table td { padding: 5px 6px; }
+.areas-table tr.group td { background: var(--page); white-space: normal; text-align: left; font-weight: 400; }
+.areas-table tr.group td b { font-weight: 600; }
+/* On a narrow screen the table scrolls sideways; the region line stays in view. */
+.areas-table tr.group .group-text { position: sticky; left: 6px; width: fit-content; max-width: calc(100vw - 80px); }
+.areas-table tr.group .ref { display: block; color: var(--text-secondary); font-size: 12.5px; }
+.areas-table tr.link { cursor: pointer; }
+.areas-table tr.link:hover td { background: var(--page); }
+.status { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
+.status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+<header class="page-head">
+  <h1>About the kelp canopy data</h1>
+  <p class="sub"><a href="index.html">All kelp plots</a></p>
+</header>
+<section class="card">
+<div class="prose">
+  <h2>What these plots show</h2>
+  <p>Giant kelp and bull kelp grow from the seafloor to the surface, where their fronds spread into a floating canopy. These plots track the area of that canopy along the California coast. It is measured from satellites and updated every week.</p>
+  <p>Kelp is on an El Niño page because El Niño winters bring warm, nutrient-poor water and large waves, and both thin the canopy. The satellite record goes back to 1984, so the current year can be set against the ordinary and El Niño years since then.</p>
+
+  <h2>How a satellite sees kelp</h2>
+  <p>Kelp at the surface reflects near-infrared light strongly, as land plants do, and seawater absorbs it. That contrast lets a satellite pick out canopy pixel by pixel. Only kelp at the surface is counted. Kelp below the surface, or pulled under by tide and current, is missed, and cloud or fog can hide a stretch of coast for weeks.</p>
+
+  <h2>Two satellite products</h2>
+  <table class="compare">
+    <thead><tr><th></th><th>Regional tracker (the charts)</th><th>Weekly kelp maps (the maps)</th></tr></thead>
+    <tbody>
+      <tr><th>Satellites</th><td>Landsat and Sentinel-2, on a shared 30 m grid</td><td>Sentinel-2, PlanetScope and Landsat</td></tr>
+      <tr><th>What is counted</th><td>Every 30 m pixel classified as kelp, in acres</td><td>Area where canopy is at least 90 % likely (high confidence) or 50 to 90 % likely (medium), in hectares</td></tr>
+      <tr><th>Time step</th><td>Average of all clear images in a 4-week window, moved forward a week at a time</td><td>One map per week from the previous 4 weeks of images</td></tr>
+      <tr><th>Detail</th><td>Three regions</td><td>37 stretches of coast, summed to the same three regions for the chart</td></tr>
+      <tr><th>Long-term record</th><td>Average and typical range for the same time of year, 1984–2025</td><td>Historic range: every place Landsat mapped kelp at least once, 1984–2025</td></tr>
+    </tbody>
+  </table>
+  <p>The two use different methods, so their totals do not match and should not be compared with each other.</p>
+
+  <h2>Reading the charts</h2>
+  <ul>
+    <li><b>Typical range</b> is the middle 80 % of years (10th to 90th percentile) for that time of year.</li>
+    <li><b>Percent of average peak</b> puts every region on one scale: 100 % is the highest point of that region's long-term average through the year.</li>
+    <li><b>Dashed stretches</b> are windows when cloud or fog hid more than about 30 % of a region's usual canopy. No estimate is made, and the line joins the windows on either side.</li>
+    <li><b>Southern California</b> is the mainland coast and the Channel Islands added together. Its typical range is approximate.</li>
+    <li><b>North Coast</b> bull kelp has stayed at a small fraction of its former extent since the 2014–16 marine heatwave, so its low values reflect that earlier collapse more than the current year.</li>
+    <li>One acre is about 0.4 hectares, or three-quarters of a football field.</li>
+  </ul>
+
+  <h2>The traditional method: aerial surveys</h2>
+  <p>Before the satellite record was assembled, the statewide measure of kelp canopy came from aircraft. The California Department of Fish and Wildlife (CDFW; the Department of Fish and Game until 2013) flew its first coastwide aerial kelp survey in 1989 and a second in 1999. Annual surveys began in 2002, although some years and regions were not completed because of budget limits.</p>
+  <p>The aircraft carries a camera that records infrared light, in which kelp canopy stands out from the water. The images are turned into digital maps of the canopy as it was on the day of the flight.</p>
+
+  <h2>How the two methods compare</h2>
+  <ul>
+    <li><b>Aerial surveys</b> see finer detail. They pick up thin, narrow beds close to shore that fill only part of a 30 m satellite pixel. Each survey is a single day, at most once a year.</li>
+    <li><b>Satellites</b> pass over every few days, cover the whole coast, and go back to 1984. Their pixels are coarser, so thin bed edges are either missed or counted in full.</li>
+    <li><b>They agree on the ups and downs.</b> On the seven complete statewide aerial surveys between 1989 and 2016, the tracker's satellite area was 0.85 of the aerial total at the median, and the two rose and fell together from year to year (correlation 0.85). By region the ratio ran from 0.43 on the North Coast to 1.05 on the Central Coast.</li>
+  </ul>
+
+  <h2>Get the data</h2>
+  <ul>
+    <li><a href="https://kelpwatch.org/">Kelpwatch</a>: explore and download the long-term Landsat kelp record</li>
+    <li><a href="https://wildlife.ca.gov/Conservation/Marine/Kelp/Aerial-Kelp-Surveys">CDFW Aerial Kelp Surveys</a>: survey results and map files</li>
+    <li>Method: Bell and others (2020), "Three decades of variability in California's giant kelp forests from the Landsat satellites", <i>Remote Sensing of Environment</i></li>
+  </ul>
+  <p class="note">Kelp canopy data and methods: Tom Bell. Aerial survey description: California Department of Fish and Wildlife.</p>
+</div>
+
+</section>
+
+</div>
+
+<script>
+// Shared helpers for the kelp pages. Also handles ?embed=1, ?theme=light|dark and ?title=0.
+const KELP = (function () {
+  'use strict';
+  const params = new URLSearchParams(location.search), root = document.documentElement;
+  const embed = params.get('embed') === '1', theme = params.get('theme');
+  if (embed) root.classList.add('embed');
+  if (params.get('title') === '0') root.classList.add('no-title');
+  // An embedded plot follows the host page, not the reader's OS setting: light unless told otherwise.
+  if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
+  else if (embed) root.dataset.theme = 'light';
+
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function el(tag, attrs, kids) {
+    const node = document.createElement(tag);
+    for (const k in attrs || {}) {
+      if (k === 'text') node.textContent = attrs[k];
+      else if (k === 'style') node.style.cssText = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(kid => node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid));
+    return node;
+  }
+  function svg(tag, attrs) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs || {}) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+  const css = name => getComputedStyle(document.body).getPropertyValue(name).trim();
+  function fmtDate(iso, withYear) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return d + ' ' + MONTHS[m - 1] + (withYear === false ? '' : ' ' + y);
+  }
+  const fmtNum = v => v == null ? 'n/a' : v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1);
+  const fmtPct = v => (v == null || !isFinite(v)) ? 'n/a' : v > 0 && v < 0.05 ? '<0.1%' : (v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1)) + '%';
+  function niceStep(max, target) {
+    const raw = max / target, mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+    return [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw) || mag;
+  }
+  // Line through the non-null points; a gap is bridged by a separate (dashed) path.
+  function tracePaths(values, at) {
+    let solid = '', bridge = '', prev = -1;
+    values.forEach((v, i) => {
+      if (v == null) return;
+      if (prev >= 0 && i - prev > 1) bridge += 'M' + at(prev, values[prev]) + 'L' + at(i, v);
+      solid += (prev >= 0 && i - prev === 1 ? 'L' : 'M' + at(i, v) + 'L') + at(i, v);
+      prev = i;
+    });
+    return { solid, bridge };
+  }
+  const hasInnerGap = values => values.some((v, i) => v == null && values.slice(0, i).some(u => u != null) && values.slice(i).some(u => u != null));
+  // Draw a chart at the width of its container, and again whenever that width changes.
+  // The container is measured here and the width handed to the chart, so the two cannot
+  // disagree. Inside a frame on another site the first measurement can be zero or stale,
+  // before the frame has its size; watching the container itself corrects that as soon as
+  // the real width is known.
+  function onResize(redraw, target) {
+    let drawn = target.clientWidth;
+    redraw(drawn);
+    const check = () => {
+      const now = target.clientWidth;
+      if (!now || now === drawn) return;  // height-only changes come from the embedding page resizing the iframe
+      drawn = now; redraw(now);
+    };
+    addEventListener('resize', check);
+    addEventListener('load', check);
+    if (window.ResizeObserver) new ResizeObserver(check).observe(target);
+  }
+  // Tell an embedding page how tall this document is, so its iframe can fit without a scrollbar.
+  function reportHeight() {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'caloos-kelp:height', height: Math.ceil(root.getBoundingClientRect().height) }, '*');
+  }
+  if (window.ResizeObserver) new ResizeObserver(reportHeight).observe(document.body);
+  addEventListener('load', reportHeight);
+  // The embedding page asks again if it started listening after the first report.
+  addEventListener('message', event => { if (event.data && event.data.type === 'caloos-kelp:measure') reportHeight(); });
+  const data = id => JSON.parse(document.getElementById(id).textContent);
+  return { MONTHS, el, svg, css, fmtDate, fmtNum, fmtPct, niceStep, tracePaths, hasInnerGap, onResize, data, embed };
+})();
+
+</script>
+<script>
+
+</script>
+</body>
+</html>

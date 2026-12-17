@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelp canopy compared with the long-term record</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --band: #e1e4e8; --mean: #5a6068;
+  --conf-low: #84b9f3; --conf-medium: #257de0; --conf-high: #0f4a96; --critical: #dc3c3d; --warning: #fbb315;
+  --land: #ecebe7; --coast: #c4c2bb; --sea: #ffffff; --range: #8a9099; --range-fill: #e3e6ea; --canopy: #f0148c;
+  --link: #1757ac;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --band: #2e3135; --mean: #a9aeb4;
+    --conf-low: #1757ac; --conf-medium: #338ced; --conf-high: #9dc8f7; --critical: #dc3c3d; --warning: #fbb315;
+    --land: #26282b; --coast: #3d4045; --sea: #191919; --range: #8d9299; --range-fill: #33373c; --canopy: #ff5cb0;
+    --link: #84b9f3;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --band: #2e3135; --mean: #a9aeb4;
+  --conf-low: #1757ac; --conf-medium: #338ced; --conf-high: #9dc8f7; --critical: #dc3c3d; --warning: #fbb315;
+  --land: #26282b; --coast: #3d4045; --sea: #191919; --range: #8d9299; --range-fill: #33373c; --canopy: #ff5cb0;
+  --link: #84b9f3;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body.viz-root { margin: 0; background: var(--page); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 40px; display: grid; gap: 16px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; font-weight: 650; }
+h2 { font-size: 15px; margin: 0; font-weight: 600; }
+a { color: var(--link); }
+.sub, .note { color: var(--text-secondary); margin: 0; }
+.note { font-size: 12.5px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
+.card-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+button { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--axis);
+  border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+button:hover { background: var(--page); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-secondary); font-size: 12.5px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.key-line { width: 18px; height: 0; border-top: 3px solid; border-radius: 2px; }
+.key-line.dash { width: 22px; border-top-style: dashed; border-radius: 0; }
+.key-box { width: 11px; height: 11px; border-radius: 2px; }
+.key-ring { width: 11px; height: 11px; border-radius: 50%; border: 2px solid; }
+.key-dot { width: 11px; height: 11px; border-radius: 50%; }
+.chart { position: relative; margin-top: 8px; }
+.chart svg, .panel svg { display: block; width: 100%; overflow: visible; }
+.chart text, .panel text { fill: var(--text-secondary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.panels { display: grid; gap: 18px; margin-top: 12px; }
+.panel { position: relative; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; }
+.panel-head h3 { font-size: 14px; margin: 0; font-weight: 600; }
+.panel-head span { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.14); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; min-width: 240px; z-index: 5; }
+.tip .when { color: var(--text-secondary); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.tip .row b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.tip .row span.nm, .tip .row.foot { color: var(--text-secondary); }
+.tip .row .with { width: 5.5em; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.tip .row.head { color: var(--text-secondary); font-size: 11.5px; }
+.tip .row.head span:first-child { margin-left: auto; }
+.tip .total { border-top: 1px solid var(--grid); margin-top: 4px; padding-top: 4px; }
+.scroll { max-height: 340px; overflow: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 500; background: var(--surface-1); }
+thead { position: sticky; top: 0; }
+th.span { text-align: center; }
+th:first-child, td:first-child { text-align: left; }
+footer { color: var(--text-secondary); font-size: 12.5px; display: grid; gap: 6px; }
+footer p { margin: 0; }
+
+/* static maps */
+.maps { display: grid; gap: 18px; margin-top: 12px; }
+.maps-row { display: flex; gap: 16px; align-items: flex-start; }
+.maps figure { margin: 0; min-width: 0; }
+.maps svg { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+.maps figcaption { margin-top: 6px; }
+.maps figcaption b { display: block; font-size: 14px; font-weight: 600; }
+.maps figcaption span { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) {
+  .maps-row { flex-direction: column; }
+  .maps figure { flex: none !important; width: 100%; }
+}
+
+/* prose */
+.prose { display: grid; gap: 12px; }
+.prose h2 { font-size: 17px; margin-top: 8px; }
+.prose p, .prose ul { margin: 0; }
+.prose ul { padding-left: 20px; display: grid; gap: 4px; }
+.todo { background: #fff3c4; color: #5c4400; border-radius: 4px; padding: 0 4px; }
+.compare td, .compare th { white-space: normal; text-align: left; vertical-align: top; }
+
+/* index: embedded parts */
+.part { display: grid; gap: 8px; }
+.part iframe { width: 100%; border: 0; display: block; }
+pre.code { background: var(--page); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; overflow-x: auto;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0; }
+
+/* ?embed=1: the plot alone, for an iframe on another site */
+.embed body.viz-root { background: transparent; }
+.embed .wrap { padding: 0; max-width: none; gap: 10px; }
+.embed .page-head, .embed footer.page-foot { display: none; }
+.embed .card { border: 0; border-radius: 0; padding: 2px; background: transparent; }
+.no-title .card-head h2 { display: none; }
+
+/* Area map and table */
+.areamap { height: 600px; border-radius: 8px; background: var(--page); border: 1px solid var(--border); margin-top: 8px; z-index: 0; }
+@media (max-width: 620px) { .areamap { height: 420px; } }
+.map-msg { display: grid; place-items: center; height: 100%; color: var(--text-secondary); padding: 20px; text-align: center; }
+.zoom-to { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.zoom-to button { padding: 3px 10px; font-size: 12.5px; }
+.leaflet-container { font: inherit; }
+.leaflet-tooltip { font: 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #191919; }
+.leaflet-tooltip b { font-variant-numeric: tabular-nums; }
+.areas-table { overflow-x: auto; }
+.areas-table th:nth-child(3), .areas-table td:nth-child(3) { padding-right: 28px; }
+.areas-table th.left, .areas-table td.left { text-align: left; }
+.areas-table th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.areas-table td:first-child { white-space: normal; min-width: 150px; }
+.areas-table th, .areas-table td { padding: 5px 6px; }
+.areas-table tr.group td { background: var(--page); white-space: normal; text-align: left; font-weight: 400; }
+.areas-table tr.group td b { font-weight: 600; }
+/* On a narrow screen the table scrolls sideways; the region line stays in view. */
+.areas-table tr.group .group-text { position: sticky; left: 6px; width: fit-content; max-width: calc(100vw - 80px); }
+.areas-table tr.group .ref { display: block; color: var(--text-secondary); font-size: 12.5px; }
+.areas-table tr.link { cursor: pointer; }
+.areas-table tr.link:hover td { background: var(--page); }
+.status { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
+.status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+<header class="page-head">
+  <h1>Kelp canopy compared with the long-term record</h1>
+  <p class="sub">California, by region. <a href="index.html">All kelp plots</a></p>
+</header>
+<section class="card">
+  <div class="card-head"><h2 id="title"></h2></div>
+  <ul class="legend" id="legend"></ul>
+  <div class="panels" id="panels"></div>
+  <p class="note" id="note" style="margin-top:10px"></p>
+</section>
+
+</div>
+<script type="application/json" id="d-tracker">{"description":"Floating kelp canopy by California region, 4-week windows stepped weekly: classified area in acres (Landsat + Sentinel-2) for the current year beside the long-term mean and 10th-90th percentile for the same time of year. Arrays are aligned to 'windows'; null marks a window too cloudy to estimate. 'combined' repeats the series for the regions as displayed, with the two southern regions summed; 'past_year' is their latest 52 windows, joined across the change of year; 'climatology' is the average and range for every window of the calendar year, with windows the current files do not reach yet carried over from last year's files and year-end windows that are in no file interpolated to the January value ('estimated'). Source: T. Bell, CalOOS El Nino kelp tracker.","year":2026,"run_date":"2026-12-14","baseline":"1984-2025","window_days":28,"windows":[{"start":"2026-01-01","end":"2026-01-28"},{"start":"2026-01-08","end":"2026-02-04"},{"start":"2026-01-15","end":"2026-02-11"},{"start":"2026-01-22","end":"2026-02-18"},{"start":"2026-01-29","end":"2026-02-25"},{"start":"2026-02-05","end":"2026-03-04"},{"start":"2026-02-12","end":"2026-03-11"},{"start":"2026-02-19","end":"2026-03-18"},{"start":"2026-02-26","end":"2026-03-25"},{"start":"2026-03-05","end":"2026-04-01"},{"start":"2026-03-12","end":"2026-04-08"},{"start":"2026-03-19","end":"2026-04-15"},{"start":"2026-03-26","end":"2026-04-22"},{"start":"2026-04-02","end":"2026-04-29"},{"start":"2026-04-09","end":"2026-05-06"},{"start":"2026-04-16","end":"2026-05-13"},{"start":"2026-04-23","end":"2026-05-20"},{"start":"2026-04-30","end":"2026-05-27"},{"start":"2026-05-07","end":"2026-06-03"},{"start":"2026-05-14","end":"2026-06-10"},{"start":"2026-05-21","end":"2026-06-17"},{"start":"2026-05-28","end":"2026-06-24"},{"start":"2026-06-04","end":"2026-07-01"},{"start":"2026-06-11","end":"2026-07-08"},{"start":"2026-06-18","end":"2026-07-15"},{"start":"2026-06-25","end":"2026-07-22"},{"start":"2026-07-02","end":"2026-07-29"},{"start":"2026-07-09","end":"2026-08-05"},{"start":"2026-07-16","end":"2026-08-12"},{"start":"2026-07-23","end":"2026-08-19"},{"start":"2026-07-30","end":"2026-08-26"},{"start":"2026-08-06","end":"2026-09-02"},{"start":"2026-08-13","end":"2026-09-09"},{"start":"2026-08-20","end":"2026-09-16"},{"start":"2026-08-27","end":"2026-09-23"},{"start":"2026-09-03","end":"2026-09-30"},{"start":"2026-09-10","end":"2026-10-07"},{"start":"2026-09-17","end":"2026-10-14"},{"start":"2026-09-24","end":"2026-10-21"},{"start":"2026-10-01","end":"2026-10-28"},{"start":"2026-10-08","end":"2026-11-04"},{"start":"2026-10-15","end":"2026-11-11"},{"start":"2026-10-22","end":"2026-11-18"},{"start":"2026-10-29","end":"2026-11-25"},{"start":"2026-11-05","end":"2026-12-02"},{"start":"2026-11-12","end":"2026-12-09"}],"regions":[{"region":"North Coast","slug":"north_coast","average_peak_acres":1132.3,"kelp_acres":[18.6,18.8,18.1,22.8,18.8,12.9,5.7,6.2,6.8,7.7,9.6,11.6,9.8,8.0,5.1,4.6,3.9,3.7,3.4,4.3,4.8,4.2,2.8,1.2,2.1,2.2,3.9,4.3,4.6,4.7,5.5,5.3,15.1,12.6,11.5,10.8,6.9,6.9,12.0,9.8,10.7,11.3,7.3,13.5,3.8,4.5],"average_acres":[80.6,92.8,76.7,78.7,84.2,60.1,54.7,42.3,46.5,38.4,30.0,53.0,46.7,56.1,56.7,63.7,65.8,68.0,66.2,52.5,51.9,49.2,61.0,89.2,127.9,113.9,200.1,344.4,463.8,714.8,859.3,956.1,1113.7,1132.3,1088.7,1063.1,1045.4,937.3,892.6,844.4,762.0,755.8,670.5,559.7,483.5,306.0],"low_acres_p10":[0.4,0.6,0.3,0.2,0.3,0.4,0.6,0.9,1.2,0.0,0.7,1.2,1.6,1.7,3.9,3.2,2.2,2.0,3.1,1.5,2.9,4.6,3.0,5.9,7.3,8.0,16.8,24.9,20.6,34.9,30.0,29.5,43.7,43.9,54.4,52.5,62.8,59.9,43.5,41.1,19.4,9.1,10.2,7.2,10.6,3.0],"high_acres_p90":[68.0,94.1,197.9,196.1,202.6,172.5,177.5,102.3,178.4,73.8,76.2,206.2,121.5,143.3,132.7,155.7,129.0,126.5,124.7,161.9,102.4,172.3,192.7,191.2,351.0,327.4,599.6,789.5,1400.2,2077.8,2445.2,2718.1,2718.3,2749.7,2665.7,2610.7,2734.0,2628.8,2024.6,1931.5,1853.4,1809.2,1768.8,1421.5,1243.3,642.5],"percent_of_average":[23.1,20.3,23.6,29.0,22.4,21.4,10.3,14.5,14.7,20.1,32.0,21.9,21.0,14.2,9.0,7.3,5.9,5.4,5.1,8.3,9.3,8.5,4.6,1.3,1.6,1.9,2.0,1.3,1.0,0.7,0.6,0.6,1.4,1.1,1.1,1.0,0.7,0.7,1.3,1.2,1.4,1.5,1.1,2.4,0.8,1.5],"share_of_kelp_seen":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"satellite_looks":[47,52,47,37,37,35,40,52,52,46,45,41,41,48,45,46,46,44,46,49,50,49,49,45,43,44,45,49,49,49,49,43,41,42,39,44,48,45,45,45,42,44,45,43,40,41],"planet_filled":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]},{"region":"Central Coast","slug":"central_coast","average_peak_acres":7863.3,"kelp_acres":[257.3,200.4,146.6,165.6,113.7,192.0,268.7,308.6,371.6,438.5,634.6,711.9,870.3,1024.1,1115.6,1359.3,1379.2,1475.8,1507.7,1493.3,1956.8,1844.0,1612.5,2155.9,2385.3,2589.9,2633.6,2678.5,2693.7,2510.0,2887.7,3194.5,3410.6,3311.3,3344.7,3098.1,2843.2,2723.1,2613.2,2022.4,1346.8,850.6,744.6,485.2,295.3,46.9],"average_acres":[367.1,347.5,348.3,324.9,350.3,305.4,323.5,350.9,444.3,544.6,624.8,772.0,1014.5,1188.1,1454.9,1775.8,2193.8,2454.8,2739.3,3246.7,3632.5,3952.5,4345.2,4928.6,4795.3,5367.3,5837.7,6276.9,6467.5,6686.7,7033.3,7488.8,7863.3,7662.8,7040.2,6734.5,6348.9,5733.0,5214.5,4820.6,4323.7,3816.2,3146.2,2704.5,2294.7,1783.9],"low_acres_p10":[14.9,15.1,13.9,22.2,9.9,11.1,29.2,30.9,43.9,51.3,73.1,99.1,144.2,175.4,296.5,427.0,515.4,518.4,563.9,793.2,908.8,1147.8,1493.9,1740.6,1665.5,1900.2,2729.3,2655.2,3068.9,3226.1,3262.8,4055.0,4201.7,4076.8,3200.0,3245.2,3414.3,3072.7,2486.8,2272.2,2099.3,1808.2,1388.2,934.6,518.2,391.7],"high_acres_p90":[811.7,569.5,755.3,744.8,966.7,815.8,878.3,829.0,832.2,979.2,1118.1,1257.6,1850.6,2397.0,2910.9,3781.6,5492.9,5895.2,6871.5,6717.8,7725.5,7663.0,7370.8,9477.4,7778.1,8134.4,8651.0,10051.8,9073.3,9586.2,10026.3,10882.2,11339.0,10893.9,10391.4,10452.2,9492.6,8665.5,7727.6,7185.3,6341.1,5980.2,4735.5,4748.1,4166.5,3814.7],"percent_of_average":[70.1,57.7,42.1,51.0,32.5,62.9,83.1,87.9,83.6,80.5,101.6,92.2,85.8,86.2,76.7,76.5,62.9,60.1,55.0,46.0,53.9,46.7,37.1,43.7,49.7,48.3,45.1,42.7,41.6,37.5,41.1,42.7,43.4,43.2,47.5,46.0,44.8,47.5,50.1,42.0,31.1,22.3,23.7,17.9,12.9,2.6],"share_of_kelp_seen":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.77,0.77,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"satellite_looks":[47,52,47,37,37,35,40,52,52,46,45,41,41,48,45,46,46,44,46,49,50,49,49,45,43,44,45,49,49,49,49,43,41,42,39,44,48,45,45,45,42,44,45,43,40,41],"planet_filled":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]},{"region":"SoCal Mainland","slug":"socal_mainland","average_peak_acres":2477.8,"kelp_acres":[1403.2,1213.1,1116.5,935.2,668.5,705.1,589.5,570.8,540.1,502.2,443.4,368.6,351.7,413.0,438.8,596.8,790.1,851.4,1037.7,1005.0,1065.7,1011.5,1181.7,1324.9,1229.4,1176.8,1011.4,946.7,874.0,717.8,607.3,486.5,444.7,401.6,334.9,321.3,277.5,261.4,211.4,180.6,87.7,40.6,17.5,6.8,3.2,0.8],"average_acres":[1758.5,1617.5,1565.2,1319.2,1260.4,1284.8,1274.1,1373.6,1431.0,1344.5,1315.5,1509.8,1621.1,1763.5,1915.9,1943.2,2068.6,2216.6,2182.8,2331.4,2125.9,2477.8,2307.4,2075.9,1970.7,2130.5,2170.3,1964.6,1707.4,1855.4,1591.4,1532.2,1529.0,1482.0,1406.6,1495.6,1439.8,1440.1,1490.4,1372.0,1468.6,1573.7,1751.7,1901.2,1879.6,1858.8],"low_acres_p10":[299.6,246.8,369.9,365.2,206.4,177.0,83.3,117.1,258.1,214.5,126.8,86.6,176.3,433.3,389.9,270.7,277.2,454.8,455.8,719.3,830.4,934.9,979.7,641.9,652.7,833.4,749.5,626.6,541.5,600.3,537.9,539.2,420.5,395.1,368.1,431.6,369.5,316.3,334.3,105.2,170.7,114.7,130.0,229.1,276.5,294.0],"high_acres_p90":[3849.9,3291.1,3499.1,2559.6,2483.2,2762.8,2594.6,2564.0,2849.3,2421.8,2459.6,2864.9,2800.5,3081.1,3369.1,3572.9,3560.5,3740.5,3629.6,3918.4,3543.3,4583.0,3876.5,3540.0,3693.4,3950.6,4421.2,3782.1,3371.6,3513.3,2997.8,2797.9,3030.1,3071.1,3005.7,2386.0,2175.5,3101.5,3265.6,3764.5,3489.2,3567.9,4745.7,4647.8,4563.5,4219.6],"percent_of_average":[79.8,75.0,71.3,70.9,53.0,54.9,46.3,41.6,37.7,37.3,33.7,24.4,21.7,23.4,22.9,30.7,38.2,38.4,47.5,43.1,50.1,40.8,51.2,63.8,62.4,55.2,46.6,48.2,51.2,38.7,38.2,31.8,29.1,27.1,23.8,21.5,19.3,18.2,14.2,13.2,6.0,2.6,1.0,0.4,0.2,0.0],"share_of_kelp_seen":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"satellite_looks":[47,52,47,37,37,35,40,52,52,46,45,41,41,48,45,46,46,44,46,49,50,49,49,45,43,44,45,49,49,49,49,43,41,42,39,44,48,45,45,45,42,44,45,43,40,41],"planet_filled":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]},{"region":"Channel Islands","slug":"channel_islands","average_peak_acres":5163.4,"kelp_acres":[3586.7,3073.5,2609.3,2532.1,1921.8,2427.1,2007.9,1767.9,1621.7,1156.4,820.1,614.5,637.3,687.0,697.0,784.5,932.7,1295.8,1356.7,1333.5,1423.7,null,null,1043.9,1079.3,2610.8,2443.0,2478.5,1974.4,1022.4,960.1,763.5,790.7,657.2,601.3,574.1,396.1,406.0,289.0,216.2,123.7,97.9,37.6,26.8,22.2,12.6],"average_acres":[2070.6,1989.8,1873.6,1804.6,1918.1,1552.5,1658.2,1750.0,1894.2,1951.4,1738.5,1881.2,1914.4,2145.7,2402.2,2633.0,3253.1,3207.8,3114.1,3240.1,4113.3,4217.9,4545.5,4412.5,4904.3,5160.9,4962.4,5039.0,4797.0,4720.5,5163.4,5089.4,4502.8,4312.5,4117.7,4206.6,3704.2,3532.5,2985.7,2573.9,2242.0,2319.1,2138.8,2242.9,2034.3,1928.2],"low_acres_p10":[469.2,395.9,433.9,238.8,265.0,289.1,289.2,382.5,201.3,311.4,225.8,246.5,347.2,473.1,484.0,566.3,969.5,1004.3,1229.2,1179.5,1437.2,1369.2,1944.4,1603.8,1995.5,2279.3,2407.6,2225.1,1834.9,1903.9,1798.6,1538.4,1308.8,1457.3,1512.9,1466.8,673.7,579.1,520.5,240.2,312.6,278.6,239.0,255.1,130.4,245.8],"high_acres_p90":[4208.2,4443.4,3789.3,4164.5,4408.6,3181.1,3294.6,3577.9,4152.3,4040.3,3879.6,3851.4,3958.5,4799.7,5358.2,5636.2,6939.7,7125.2,5709.8,6918.4,9394.7,8866.8,10388.5,6783.0,12031.6,9669.6,9193.5,9615.5,9449.5,9678.6,12145.8,11714.4,9946.7,9944.6,7034.0,8800.6,6513.1,6177.5,6054.3,6236.1,5274.8,5262.8,4413.6,4307.9,4390.0,4733.1],"percent_of_average":[173.2,154.5,139.3,140.3,100.2,156.3,121.1,101.0,85.6,59.3,47.2,32.7,33.3,32.0,29.0,29.8,28.7,40.4,43.6,41.2,34.6,null,null,23.7,22.0,50.6,49.2,49.2,41.2,21.7,18.6,15.0,17.6,15.2,14.6,13.6,10.7,11.5,9.7,8.4,5.5,4.2,1.8,1.2,1.1,0.7],"share_of_kelp_seen":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.95,0.95,0.95,0.95,0.53,0.38,0.66,0.68,1.0,1.0,1.0,1.0,0.78,0.78,0.78,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"satellite_looks":[47,52,47,37,37,35,40,52,52,46,45,41,41,48,45,46,46,44,46,49,50,49,49,45,43,44,45,49,49,49,49,43,41,42,39,44,48,45,45,45,42,44,45,43,40,41],"planet_filled":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]}],"combined":[{"region":"North Coast","slug":"north_coast","average_peak_acres":1132.3,"kelp_acres":[18.6,18.8,18.1,22.8,18.8,12.9,5.7,6.2,6.8,7.7,9.6,11.6,9.8,8.0,5.1,4.6,3.9,3.7,3.4,4.3,4.8,4.2,2.8,1.2,2.1,2.2,3.9,4.3,4.6,4.7,5.5,5.3,15.1,12.6,11.5,10.8,6.9,6.9,12.0,9.8,10.7,11.3,7.3,13.5,3.8,4.5],"average_acres":[80.6,92.8,76.7,78.7,84.2,60.1,54.7,42.3,46.5,38.4,30.0,53.0,46.7,56.1,56.7,63.7,65.8,68.0,66.2,52.5,51.9,49.2,61.0,89.2,127.9,113.9,200.1,344.4,463.8,714.8,859.3,956.1,1113.7,1132.3,1088.7,1063.1,1045.4,937.3,892.6,844.4,762.0,755.8,670.5,559.7,483.5,306.0],"low_acres_p10":[0.4,0.6,0.3,0.2,0.3,0.4,0.6,0.9,1.2,0.0,0.7,1.2,1.6,1.7,3.9,3.2,2.2,2.0,3.1,1.5,2.9,4.6,3.0,5.9,7.3,8.0,16.8,24.9,20.6,34.9,30.0,29.5,43.7,43.9,54.4,52.5,62.8,59.9,43.5,41.1,19.4,9.1,10.2,7.2,10.6,3.0],"high_acres_p90":[68.0,94.1,197.9,196.1,202.6,172.5,177.5,102.3,178.4,73.8,76.2,206.2,121.5,143.3,132.7,155.7,129.0,126.5,124.7,161.9,102.4,172.3,192.7,191.2,351.0,327.4,599.6,789.5,1400.2,2077.8,2445.2,2718.1,2718.3,2749.7,2665.7,2610.7,2734.0,2628.8,2024.6,1931.5,1853.4,1809.2,1768.8,1421.5,1243.3,642.5],"percent_of_average":[23.1,20.3,23.6,29.0,22.4,21.4,10.3,14.5,14.7,20.1,32.0,21.9,21.0,14.2,9.0,7.3,5.9,5.4,5.1,8.3,9.3,8.5,4.6,1.3,1.6,1.9,2.0,1.3,1.0,0.7,0.6,0.6,1.4,1.1,1.1,1.0,0.7,0.7,1.3,1.2,1.4,1.5,1.1,2.4,0.8,1.5],"share_of_kelp_seen":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"satellite_looks":[47,52,47,37,37,35,40,52,52,46,45,41,41,48,45,46,46,44,46,49,50,49,49,45,43,44,45,49,49,49,49,43,41,42,39,44,48,45,45,45,42,44,45,43,40,41],"planet_filled":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],"members":["North Coast"],"range_is_sum":false},{"region":"Central Coast","slug":"central_coast","average_peak_acres":7863.3,"kelp_acres":[257.3,200.4,146.6,165.6,113.7,192.0,268.7,308.6,371.6,438.5,634.6,711.9,870.3,1024.1,1115.6,1359.3,1379.2,1475.8,1507.7,1493.3,1956.8,1844.0,1612.5,2155.9,2385.3,2589.9,2633.6,2678.5,2693.7,2510.0,2887.7,3194.5,3410.6,3311.3,3344.7,3098.1,2843.2,2723.1,2613.2,2022.4,1346.8,850.6,744.6,485.2,295.3,46.9],"average_acres":[367.1,347.5,348.3,324.9,350.3,305.4,323.5,350.9,444.3,544.6,624.8,772.0,1014.5,1188.1,1454.9,1775.8,2193.8,2454.8,2739.3,3246.7,3632.5,3952.5,4345.2,4928.6,4795.3,5367.3,5837.7,6276.9,6467.5,6686.7,7033.3,7488.8,7863.3,7662.8,7040.2,6734.5,6348.9,5733.0,5214.5,4820.6,4323.7,3816.2,3146.2,2704.5,2294.7,1783.9],"low_acres_p10":[14.9,15.1,13.9,22.2,9.9,11.1,29.2,30.9,43.9,51.3,73.1,99.1,144.2,175.4,296.5,427.0,515.4,518.4,563.9,793.2,908.8,1147.8,1493.9,1740.6,1665.5,1900.2,2729.3,2655.2,3068.9,3226.1,3262.8,4055.0,4201.7,4076.8,3200.0,3245.2,3414.3,3072.7,2486.8,2272.2,2099.3,1808.2,1388.2,934.6,518.2,391.7],"high_acres_p90":[811.7,569.5,755.3,744.8,966.7,815.8,878.3,829.0,832.2,979.2,1118.1,1257.6,1850.6,2397.0,2910.9,3781.6,5492.9,5895.2,6871.5,6717.8,7725.5,7663.0,7370.8,9477.4,7778.1,8134.4,8651.0,10051.8,9073.3,9586.2,10026.3,10882.2,11339.0,10893.9,10391.4,10452.2,9492.6,8665.5,7727.6,7185.3,6341.1,5980.2,4735.5,4748.1,4166.5,3814.7],"percent_of_average":[70.1,57.7,42.1,51.0,32.5,62.9,83.1,87.9,83.6,80.5,101.6,92.2,85.8,86.2,76.7,76.5,62.9,60.1,55.0,46.0,53.9,46.7,37.1,43.7,49.7,48.3,45.1,42.7,41.6,37.5,41.1,42.7,43.4,43.2,47.5,46.0,44.8,47.5,50.1,42.0,31.1,22.3,23.7,17.9,12.9,2.6],"share_of_kelp_seen":[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.77,0.77,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"satellite_looks":[47,52,47,37,37,35,40,52,52,46,45,41,41,48,45,46,46,44,46,49,50,49,49,45,43,44,45,49,49,49,49,43,41,42,39,44,48,45,45,45,42,44,45,43,40,41],"planet_filled":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],"members":["Central Coast"],"range_is_sum":false},{"region":"Southern California","slug":"socal_mainland_channel_islands","members":["SoCal Mainland","Channel Islands"],"range_is_sum":true,"average_peak_acres":7291.4,"kelp_acres":[4989.9,4286.6,3725.8,3467.3,2590.3,3132.2,2597.4,2338.7,2161.8,1658.6,1263.5,983.1,989.0,1100.0,1135.8,1381.3,1722.8,2147.2,2394.4,2338.5,2489.4,null,null,2368.8,2308.7,3787.6,3454.4,3425.2,2848.4,1740.2,1567.4,1250.0,1235.4,1058.8,936.2,895.4,673.6,667.4,500.4,396.8,211.4,138.5,55.1,33.6,25.4,13.4],"average_acres":[3829.1,3607.3,3438.8,3123.8,3178.5,2837.3,2932.3,3123.6,3325.2,3295.9,3054.0,3391.0,3535.5,3909.2,4318.1,4576.2,5321.7,5424.4,5296.9,5571.5,6239.2,6695.7,6852.9,6488.4,6875.0,7291.4,7132.7,7003.6,6504.4,6575.9,6754.8,6621.6,6031.8,5794.5,5524.3,5702.2,5144.0,4972.6,4476.1,3945.9,3710.6,3892.8,3890.5,4144.1,3913.9,3787.0],"low_acres_p10":[768.8,642.7,803.8,604.0,471.4,466.1,372.5,499.6,459.4,525.9,352.6,333.1,523.5,906.4,873.9,837.0,1246.7,1459.1,1685.0,1898.8,2267.6,2304.1,2924.1,2245.7,2648.2,3112.7,3157.1,2851.7,2376.4,2504.2,2336.5,2077.6,1729.3,1852.4,1881.0,1898.4,1043.2,895.4,854.8,345.4,483.3,393.3,369.0,484.2,406.9,539.8],"high_acres_p90":[8058.1,7734.5,7288.4,6724.1,6891.8,5943.9,5889.2,6141.9,7001.6,6462.1,6339.2,6716.3,6759.0,7880.8,8727.3,9209.1,10500.2,10865.7,9339.4,10836.8,12938.0,13449.8,14265.0,10323.0,15725.0,13620.2,13614.7,13397.6,12821.1,13191.9,15143.6,14512.3,12976.8,13015.7,10039.7,11186.6,8688.6,9279.0,9319.9,10000.6,8764.0,8830.7,9159.3,8955.7,8953.5,8952.7],"percent_of_average":[130.3,118.8,108.3,111.0,81.5,110.4,88.6,74.9,65.0,50.3,41.4,29.0,28.0,28.1,26.3,30.2,32.4,39.6,45.2,42.0,39.9,null,null,36.5,33.6,51.9,48.4,48.9,43.8,26.5,23.2,18.9,20.5,18.3,16.9,15.7,13.1,13.4,11.2,10.1,5.7,3.6,1.4,0.8,0.6,0.4],"share_of_kelp_seen":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"satellite_looks":[47,52,47,37,37,35,40,52,52,46,45,41,41,48,45,46,46,44,46,49,50,49,49,45,43,44,45,49,49,49,49,43,41,42,39,44,48,45,45,45,42,44,45,43,40,41],"planet_filled":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]}],"past_year":{"windows":[{"start":"2026-01-01","end":"2026-01-28"},{"start":"2026-01-08","end":"2026-02-04"},{"start":"2026-01-15","end":"2026-02-11"},{"start":"2026-01-22","end":"2026-02-18"},{"start":"2026-01-29","end":"2026-02-25"},{"start":"2026-02-05","end":"2026-03-04"},{"start":"2026-02-12","end":"2026-03-11"},{"start":"2026-02-19","end":"2026-03-18"},{"start":"2026-02-26","end":"2026-03-25"},{"start":"2026-03-05","end":"2026-04-01"},{"start":"2026-03-12","end":"2026-04-08"},{"start":"2026-03-19","end":"2026-04-15"},{"start":"2026-03-26","end":"2026-04-22"},{"start":"2026-04-02","end":"2026-04-29"},{"start":"2026-04-09","end":"2026-05-06"},{"start":"2026-04-16","end":"2026-05-13"},{"start":"2026-04-23","end":"2026-05-20"},{"start":"2026-04-30","end":"2026-05-27"},{"start":"2026-05-07","end":"2026-06-03"},{"start":"2026-05-14","end":"2026-06-10"},{"start":"2026-05-21","end":"2026-06-17"},{"start":"2026-05-28","end":"2026-06-24"},{"start":"2026-06-04","end":"2026-07-01"},{"start":"2026-06-11","end":"2026-07-08"},{"start":"2026-06-18","end":"2026-07-15"},{"start":"2026-06-25","end":"2026-07-22"},{"start":"2026-07-02","end":"2026-07-29"},{"start":"2026-07-09","end":"2026-08-05"},{"start":"2026-07-16","end":"2026-08-12"},{"start":"2026-07-23","end":"2026-08-19"},{"start":"2026-07-30","end":"2026-08-26"},{"start":"2026-08-06","end":"2026-09-02"},{"start":"2026-08-13","end":"2026-09-09"},{"start":"2026-08-20","end":"2026-09-16"},{"start":"2026-08-27","end":"2026-09-23"},{"start":"2026-09-03","end":"2026-09-30"},{"start":"2026-09-10","end":"2026-10-07"},{"start":"2026-09-17","end":"2026-10-14"},{"start":"2026-09-24","end":"2026-10-21"},{"start":"2026-10-01","end":"2026-10-28"},{"start":"2026-10-08","end":"2026-11-04"},{"start":"2026-10-15","end":"2026-11-11"},{"start":"2026-10-22","end":"2026-11-18"},{"start":"2026-10-29","end":"2026-11-25"},{"start":"2026-11-05","end":"2026-12-02"},{"start":"2026-11-12","end":"2026-12-09"}],"regions":[{"region":"North Coast","members":["North Coast"],"kelp_acres":[18.6,18.8,18.1,22.8,18.8,12.9,5.7,6.2,6.8,7.7,9.6,11.6,9.8,8.0,5.1,4.6,3.9,3.7,3.4,4.3,4.8,4.2,2.8,1.2,2.1,2.2,3.9,4.3,4.6,4.7,5.5,5.3,15.1,12.6,11.5,10.8,6.9,6.9,12.0,9.8,10.7,11.3,7.3,13.5,3.8,4.5]},{"region":"Central Coast","members":["Central Coast"],"kelp_acres":[257.3,200.4,146.6,165.6,113.7,192.0,268.7,308.6,371.6,438.5,634.6,711.9,870.3,1024.1,1115.6,1359.3,1379.2,1475.8,1507.7,1493.3,1956.8,1844.0,1612.5,2155.9,2385.3,2589.9,2633.6,2678.5,2693.7,2510.0,2887.7,3194.5,3410.6,3311.3,3344.7,3098.1,2843.2,2723.1,2613.2,2022.4,1346.8,850.6,744.6,485.2,295.3,46.9]},{"region":"Southern California","members":["SoCal Mainland","Channel Islands"],"kelp_acres":[4989.9,4286.6,3725.8,3467.3,2590.3,3132.2,2597.4,2338.7,2161.8,1658.6,1263.5,983.1,989.0,1100.0,1135.8,1381.3,1722.8,2147.2,2394.4,2338.5,2489.4,null,null,2368.8,2308.7,3787.6,3454.4,3425.2,2848.4,1740.2,1567.4,1250.0,1235.4,1058.8,936.2,895.4,673.6,667.4,500.4,396.8,211.4,138.5,55.1,33.6,25.4,13.4]}]},"climatology":{"windows":[{"start":"2026-01-01","end":"2026-01-28"},{"start":"2026-01-08","end":"2026-02-04"},{"start":"2026-01-15","end":"2026-02-11"},{"start":"2026-01-22","end":"2026-02-18"},{"start":"2026-01-29","end":"2026-02-25"},{"start":"2026-02-05","end":"2026-03-04"},{"start":"2026-02-12","end":"2026-03-11"},{"start":"2026-02-19","end":"2026-03-18"},{"start":"2026-02-26","end":"2026-03-25"},{"start":"2026-03-05","end":"2026-04-01"},{"start":"2026-03-12","end":"2026-04-08"},{"start":"2026-03-19","end":"2026-04-15"},{"start":"2026-03-26","end":"2026-04-22"},{"start":"2026-04-02","end":"2026-04-29"},{"start":"2026-04-09","end":"2026-05-06"},{"start":"2026-04-16","end":"2026-05-13"},{"start":"2026-04-23","end":"2026-05-20"},{"start":"2026-04-30","end":"2026-05-27"},{"start":"2026-05-07","end":"2026-06-03"},{"start":"2026-05-14","end":"2026-06-10"},{"start":"2026-05-21","end":"2026-06-17"},{"start":"2026-05-28","end":"2026-06-24"},{"start":"2026-06-04","end":"2026-07-01"},{"start":"2026-06-11","end":"2026-07-08"},{"start":"2026-06-18","end":"2026-07-15"},{"start":"2026-06-25","end":"2026-07-22"},{"start":"2026-07-02","end":"2026-07-29"},{"start":"2026-07-09","end":"2026-08-05"},{"start":"2026-07-16","end":"2026-08-12"},{"start":"2026-07-23","end":"2026-08-19"},{"start":"2026-07-30","end":"2026-08-26"},{"start":"2026-08-06","end":"2026-09-02"},{"start":"2026-08-13","end":"2026-09-09"},{"start":"2026-08-20","end":"2026-09-16"},{"start":"2026-08-27","end":"2026-09-23"},{"start":"2026-09-03","end":"2026-09-30"},{"start":"2026-09-10","end":"2026-10-07"},{"start":"2026-09-17","end":"2026-10-14"},{"start":"2026-09-24","end":"2026-10-21"},{"start":"2026-10-01","end":"2026-10-28"},{"start":"2026-10-08","end":"2026-11-04"},{"start":"2026-10-15","end":"2026-11-11"},{"start":"2026-10-22","end":"2026-11-18"},{"start":"2026-10-29","end":"2026-11-25"},{"start":"2026-11-05","end":"2026-12-02"},{"start":"2026-11-12","end":"2026-12-09"},{"start":"2026-11-19","end":"2026-12-16"},{"start":"2026-11-26","end":"2026-12-23"},{"start":"2026-12-03","end":"2026-12-30"}],"carried":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],"estimated":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true],"carried_baseline":null,"regions":[{"region":"North Coast","slug":"north_coast","average_acres":[80.6,92.8,76.7,78.7,84.2,60.1,54.7,42.3,46.5,38.4,30.0,53.0,46.7,56.1,56.7,63.7,65.8,68.0,66.2,52.5,51.9,49.2,61.0,89.2,127.9,113.9,200.1,344.4,463.8,714.8,859.3,956.1,1113.7,1132.3,1088.7,1063.1,1045.4,937.3,892.6,844.4,762.0,755.8,670.5,559.7,483.5,306.0,274.4,242.9,211.3],"low_acres_p10":[0.4,0.6,0.3,0.2,0.3,0.4,0.6,0.9,1.2,0.0,0.7,1.2,1.6,1.7,3.9,3.2,2.2,2.0,3.1,1.5,2.9,4.6,3.0,5.9,7.3,8.0,16.8,24.9,20.6,34.9,30.0,29.5,43.7,43.9,54.4,52.5,62.8,59.9,43.5,41.1,19.4,9.1,10.2,7.2,10.6,3.0,2.6,2.3,1.9],"high_acres_p90":[68.0,94.1,197.9,196.1,202.6,172.5,177.5,102.3,178.4,73.8,76.2,206.2,121.5,143.3,132.7,155.7,129.0,126.5,124.7,161.9,102.4,172.3,192.7,191.2,351.0,327.4,599.6,789.5,1400.2,2077.8,2445.2,2718.1,2718.3,2749.7,2665.7,2610.7,2734.0,2628.8,2024.6,1931.5,1853.4,1809.2,1768.8,1421.5,1243.3,642.5,562.1,481.6,401.2]},{"region":"Central Coast","slug":"central_coast","average_acres":[367.1,347.5,348.3,324.9,350.3,305.4,323.5,350.9,444.3,544.6,624.8,772.0,1014.5,1188.1,1454.9,1775.8,2193.8,2454.8,2739.3,3246.7,3632.5,3952.5,4345.2,4928.6,4795.3,5367.3,5837.7,6276.9,6467.5,6686.7,7033.3,7488.8,7863.3,7662.8,7040.2,6734.5,6348.9,5733.0,5214.5,4820.6,4323.7,3816.2,3146.2,2704.5,2294.7,1783.9,1585.5,1387.2,1188.8],"low_acres_p10":[14.9,15.1,13.9,22.2,9.9,11.1,29.2,30.9,43.9,51.3,73.1,99.1,144.2,175.4,296.5,427.0,515.4,518.4,563.9,793.2,908.8,1147.8,1493.9,1740.6,1665.5,1900.2,2729.3,2655.2,3068.9,3226.1,3262.8,4055.0,4201.7,4076.8,3200.0,3245.2,3414.3,3072.7,2486.8,2272.2,2099.3,1808.2,1388.2,934.6,518.2,391.7,338.9,286.2,233.4],"high_acres_p90":[811.7,569.5,755.3,744.8,966.7,815.8,878.3,829.0,832.2,979.2,1118.1,1257.6,1850.6,2397.0,2910.9,3781.6,5492.9,5895.2,6871.5,6717.8,7725.5,7663.0,7370.8,9477.4,7778.1,8134.4,8651.0,10051.8,9073.3,9586.2,10026.3,10882.2,11339.0,10893.9,10391.4,10452.2,9492.6,8665.5,7727.6,7185.3,6341.1,5980.2,4735.5,4748.1,4166.5,3814.7,3394.3,2973.9,2553.4]},{"region":"SoCal Mainland","slug":"socal_mainland","average_acres":[1758.5,1617.5,1565.2,1319.2,1260.4,1284.8,1274.1,1373.6,1431.0,1344.5,1315.5,1509.8,1621.1,1763.5,1915.9,1943.2,2068.6,2216.6,2182.8,2331.4,2125.9,2477.8,2307.4,2075.9,1970.7,2130.5,2170.3,1964.6,1707.4,1855.4,1591.4,1532.2,1529.0,1482.0,1406.6,1495.6,1439.8,1440.1,1490.4,1372.0,1468.6,1573.7,1751.7,1901.2,1879.6,1858.8,1844.8,1830.7,1816.7],"low_acres_p10":[299.6,246.8,369.9,365.2,206.4,177.0,83.3,117.1,258.1,214.5,126.8,86.6,176.3,433.3,389.9,270.7,277.2,454.8,455.8,719.3,830.4,934.9,979.7,641.9,652.7,833.4,749.5,626.6,541.5,600.3,537.9,539.2,420.5,395.1,368.1,431.6,369.5,316.3,334.3,105.2,170.7,114.7,130.0,229.1,276.5,294.0,294.8,295.6,296.4],"high_acres_p90":[3849.9,3291.1,3499.1,2559.6,2483.2,2762.8,2594.6,2564.0,2849.3,2421.8,2459.6,2864.9,2800.5,3081.1,3369.1,3572.9,3560.5,3740.5,3629.6,3918.4,3543.3,4583.0,3876.5,3540.0,3693.4,3950.6,4421.2,3782.1,3371.6,3513.3,2997.8,2797.9,3030.1,3071.1,3005.7,2386.0,2175.5,3101.5,3265.6,3764.5,3489.2,3567.9,4745.7,4647.8,4563.5,4219.6,4167.8,4116.1,4064.3]},{"region":"Channel Islands","slug":"channel_islands","average_acres":[2070.6,1989.8,1873.6,1804.6,1918.1,1552.5,1658.2,1750.0,1894.2,1951.4,1738.5,1881.2,1914.4,2145.7,2402.2,2633.0,3253.1,3207.8,3114.1,3240.1,4113.3,4217.9,4545.5,4412.5,4904.3,5160.9,4962.4,5039.0,4797.0,4720.5,5163.4,5089.4,4502.8,4312.5,4117.7,4206.6,3704.2,3532.5,2985.7,2573.9,2242.0,2319.1,2138.8,2242.9,2034.3,1928.2,1948.1,1968.1,1988.0],"low_acres_p10":[469.2,395.9,433.9,238.8,265.0,289.1,289.2,382.5,201.3,311.4,225.8,246.5,347.2,473.1,484.0,566.3,969.5,1004.3,1229.2,1179.5,1437.2,1369.2,1944.4,1603.8,1995.5,2279.3,2407.6,2225.1,1834.9,1903.9,1798.6,1538.4,1308.8,1457.3,1512.9,1466.8,673.7,579.1,520.5,240.2,312.6,278.6,239.0,255.1,130.4,245.8,277.1,308.4,339.6],"high_acres_p90":[4208.2,4443.4,3789.3,4164.5,4408.6,3181.1,3294.6,3577.9,4152.3,4040.3,3879.6,3851.4,3958.5,4799.7,5358.2,5636.2,6939.7,7125.2,5709.8,6918.4,9394.7,8866.8,10388.5,6783.0,12031.6,9669.6,9193.5,9615.5,9449.5,9678.6,12145.8,11714.4,9946.7,9944.6,7034.0,8800.6,6513.1,6177.5,6054.3,6236.1,5274.8,5262.8,4413.6,4307.9,4390.0,4733.1,4659.6,4586.1,4512.6]}],"combined":[{"region":"North Coast","average_acres":[80.6,92.8,76.7,78.7,84.2,60.1,54.7,42.3,46.5,38.4,30.0,53.0,46.7,56.1,56.7,63.7,65.8,68.0,66.2,52.5,51.9,49.2,61.0,89.2,127.9,113.9,200.1,344.4,463.8,714.8,859.3,956.1,1113.7,1132.3,1088.7,1063.1,1045.4,937.3,892.6,844.4,762.0,755.8,670.5,559.7,483.5,306.0,274.4,242.9,211.3],"low_acres_p10":[0.4,0.6,0.3,0.2,0.3,0.4,0.6,0.9,1.2,0.0,0.7,1.2,1.6,1.7,3.9,3.2,2.2,2.0,3.1,1.5,2.9,4.6,3.0,5.9,7.3,8.0,16.8,24.9,20.6,34.9,30.0,29.5,43.7,43.9,54.4,52.5,62.8,59.9,43.5,41.1,19.4,9.1,10.2,7.2,10.6,3.0,2.6,2.3,1.9],"high_acres_p90":[68.0,94.1,197.9,196.1,202.6,172.5,177.5,102.3,178.4,73.8,76.2,206.2,121.5,143.3,132.7,155.7,129.0,126.5,124.7,161.9,102.4,172.3,192.7,191.2,351.0,327.4,599.6,789.5,1400.2,2077.8,2445.2,2718.1,2718.3,2749.7,2665.7,2610.7,2734.0,2628.8,2024.6,1931.5,1853.4,1809.2,1768.8,1421.5,1243.3,642.5,562.1,481.6,401.2]},{"region":"Central Coast","average_acres":[367.1,347.5,348.3,324.9,350.3,305.4,323.5,350.9,444.3,544.6,624.8,772.0,1014.5,1188.1,1454.9,1775.8,2193.8,2454.8,2739.3,3246.7,3632.5,3952.5,4345.2,4928.6,4795.3,5367.3,5837.7,6276.9,6467.5,6686.7,7033.3,7488.8,7863.3,7662.8,7040.2,6734.5,6348.9,5733.0,5214.5,4820.6,4323.7,3816.2,3146.2,2704.5,2294.7,1783.9,1585.5,1387.2,1188.8],"low_acres_p10":[14.9,15.1,13.9,22.2,9.9,11.1,29.2,30.9,43.9,51.3,73.1,99.1,144.2,175.4,296.5,427.0,515.4,518.4,563.9,793.2,908.8,1147.8,1493.9,1740.6,1665.5,1900.2,2729.3,2655.2,3068.9,3226.1,3262.8,4055.0,4201.7,4076.8,3200.0,3245.2,3414.3,3072.7,2486.8,2272.2,2099.3,1808.2,1388.2,934.6,518.2,391.7,338.9,286.2,233.4],"high_acres_p90":[811.7,569.5,755.3,744.8,966.7,815.8,878.3,829.0,832.2,979.2,1118.1,1257.6,1850.6,2397.0,2910.9,3781.6,5492.9,5895.2,6871.5,6717.8,7725.5,7663.0,7370.8,9477.4,7778.1,8134.4,8651.0,10051.8,9073.3,9586.2,10026.3,10882.2,11339.0,10893.9,10391.4,10452.2,9492.6,8665.5,7727.6,7185.3,6341.1,5980.2,4735.5,4748.1,4166.5,3814.7,3394.3,2973.9,2553.4]},{"region":"Southern California","average_acres":[3829.1,3607.3,3438.8,3123.8,3178.5,2837.3,2932.3,3123.6,3325.2,3295.9,3054.0,3391.0,3535.5,3909.2,4318.1,4576.2,5321.7,5424.4,5296.9,5571.5,6239.2,6695.7,6852.9,6488.4,6875.0,7291.4,7132.7,7003.6,6504.4,6575.9,6754.8,6621.6,6031.8,5794.5,5524.3,5702.2,5144.0,4972.6,4476.1,3945.9,3710.6,3892.8,3890.5,4144.1,3913.9,3787.0,3792.9,3798.8,3804.7],"low_acres_p10":[768.8,642.7,803.8,604.0,471.4,466.1,372.5,499.6,459.4,525.9,352.6,333.1,523.5,906.4,873.9,837.0,1246.7,1459.1,1685.0,1898.8,2267.6,2304.1,2924.1,2245.7,2648.2,3112.7,3157.1,2851.7,2376.4,2504.2,2336.5,2077.6,1729.3,1852.4,1881.0,1898.4,1043.2,895.4,854.8,345.4,483.3,393.3,369.0,484.2,406.9,539.8,571.9,604.0,636.0],"high_acres_p90":[8058.1,7734.5,7288.4,6724.1,6891.8,5943.9,5889.2,6141.9,7001.6,6462.1,6339.2,6716.3,6759.0,7880.8,8727.3,9209.1,10500.2,10865.7,9339.4,10836.8,12938.0,13449.8,14265.0,10323.0,15725.0,13620.2,13614.7,13397.6,12821.1,13191.9,15143.6,14512.3,12976.8,13015.7,10039.7,11186.6,8688.6,9279.0,9319.9,10000.6,8764.0,8830.7,9159.3,8955.7,8953.5,8952.7,8827.4,8702.2,8576.9]}]}}</script>
+<script>
+// Shared helpers for the kelp pages. Also handles ?embed=1, ?theme=light|dark and ?title=0.
+const KELP = (function () {
+  'use strict';
+  const params = new URLSearchParams(location.search), root = document.documentElement;
+  const embed = params.get('embed') === '1', theme = params.get('theme');
+  if (embed) root.classList.add('embed');
+  if (params.get('title') === '0') root.classList.add('no-title');
+  // An embedded plot follows the host page, not the reader's OS setting: light unless told otherwise.
+  if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
+  else if (embed) root.dataset.theme = 'light';
+
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function el(tag, attrs, kids) {
+    const node = document.createElement(tag);
+    for (const k in attrs || {}) {
+      if (k === 'text') node.textContent = attrs[k];
+      else if (k === 'style') node.style.cssText = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(kid => node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid));
+    return node;
+  }
+  function svg(tag, attrs) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs || {}) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+  const css = name => getComputedStyle(document.body).getPropertyValue(name).trim();
+  function fmtDate(iso, withYear) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return d + ' ' + MONTHS[m - 1] + (withYear === false ? '' : ' ' + y);
+  }
+  const fmtNum = v => v == null ? 'n/a' : v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1);
+  const fmtPct = v => (v == null || !isFinite(v)) ? 'n/a' : v > 0 && v < 0.05 ? '<0.1%' : (v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1)) + '%';
+  function niceStep(max, target) {
+    const raw = max / target, mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+    return [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw) || mag;
+  }
+  // Line through the non-null points; a gap is bridged by a separate (dashed) path.
+  function tracePaths(values, at) {
+    let solid = '', bridge = '', prev = -1;
+    values.forEach((v, i) => {
+      if (v == null) return;
+      if (prev >= 0 && i - prev > 1) bridge += 'M' + at(prev, values[prev]) + 'L' + at(i, v);
+      solid += (prev >= 0 && i - prev === 1 ? 'L' : 'M' + at(i, v) + 'L') + at(i, v);
+      prev = i;
+    });
+    return { solid, bridge };
+  }
+  const hasInnerGap = values => values.some((v, i) => v == null && values.slice(0, i).some(u => u != null) && values.slice(i).some(u => u != null));
+  // Draw a chart at the width of its container, and again whenever that width changes.
+  // The container is measured here and the width handed to the chart, so the two cannot
+  // disagree. Inside a frame on another site the first measurement can be zero or stale,
+  // before the frame has its size; watching the container itself corrects that as soon as
+  // the real width is known.
+  function onResize(redraw, target) {
+    let drawn = target.clientWidth;
+    redraw(drawn);
+    const check = () => {
+      const now = target.clientWidth;
+      if (!now || now === drawn) return;  // height-only changes come from the embedding page resizing the iframe
+      drawn = now; redraw(now);
+    };
+    addEventListener('resize', check);
+    addEventListener('load', check);
+    if (window.ResizeObserver) new ResizeObserver(check).observe(target);
+  }
+  // Tell an embedding page how tall this document is, so its iframe can fit without a scrollbar.
+  function reportHeight() {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'caloos-kelp:height', height: Math.ceil(root.getBoundingClientRect().height) }, '*');
+  }
+  if (window.ResizeObserver) new ResizeObserver(reportHeight).observe(document.body);
+  addEventListener('load', reportHeight);
+  // The embedding page asks again if it started listening after the first report.
+  addEventListener('message', event => { if (event.data && event.data.type === 'caloos-kelp:measure') reportHeight(); });
+  const data = id => JSON.parse(document.getElementById(id).textContent);
+  return { MONTHS, el, svg, css, fmtDate, fmtNum, fmtPct, niceStep, tracePaths, hasInnerGap, onResize, data, embed };
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const { el, svg, css, fmtDate, fmtNum, fmtPct, MONTHS } = KELP;
+  const T = KELP.data('d-tracker'), G = T.combined, W = T.windows, n = W.length;
+  const middle = win => (Date.parse(win.start) + Date.parse(win.end)) / 2;
+  const mid = W.map(middle);
+  // The average and range cover every window of the year; this year's line covers the windows so far.
+  const C = T.climatology, CW = C.windows, cmid = CW.map(middle);
+  const windowOf = CW.map(c => W.findIndex(win => win.start === c.start));
+  const years = T.baseline.replace('-', '–');
+  const carriedYears = (C.carried_baseline || '').replace('-', '–');
+  const box = document.getElementById('panels');
+  let panels = [];
+  const hover = (i, source) => panels.forEach(panel => panel.show(i, panel === source));
+
+  function draw(width) {
+    box.textContent = ''; panels = [];
+    const t0 = Date.UTC(T.year, 0, 1), t1 = Date.UTC(T.year + 1, 0, 1);
+    // One percent scale for every panel: 100 % is the top of that region's long-term average curve.
+    const maxPct = Math.max(100, ...G.flatMap(g => {
+      const c = C.combined.find(entry => entry.region === g.region);
+      return c.high_acres_p90.concat(g.kelp_acres, c.average_acres).filter(v => v != null).map(v => v / g.average_peak_acres * 100);
+    }));
+    const top = Math.ceil(maxPct / 50) * 50, pctStep = top > 150 ? 100 : 50;
+    const blue = css('--series-1'), surface = css('--surface-1');
+    G.forEach(group => {
+      const peak = group.average_peak_acres, kelp = group.kelp_acres;
+      const clim = C.combined.find(entry => entry.region === group.region);
+      const mean = clim.average_acres, low = clim.low_acres_p10, high = clim.high_acres_p90;
+      let last = n - 1;
+      while (last >= 0 && kelp[last] == null) last--;
+      const panel = el('div', { class: 'panel' }, [el('div', { class: 'panel-head' }, [
+        el('h3', { text: group.region }),
+        el('span', { text: last < 0 ? 'No estimate yet' : 'Latest: ' + fmtNum(kelp[last]) + ' acres, ' + fmtPct(kelp[last] / peak * 100) + ' of average peak' })])]);
+      box.appendChild(panel);
+      const w = Math.max(280, width || panel.clientWidth), h = 220, m = { l: 40, r: 54, t: 22, b: 24 };
+      const x = t => m.l + (w - m.l - m.r) * (t - t0) / (t1 - t0);
+      const y = acres => h - m.b - (h - m.t - m.b) * (acres / peak * 100) / top;
+      const at = (i, v) => x(mid[i]).toFixed(1) + ' ' + y(v).toFixed(1);
+      const root = svg('svg', { viewBox: `0 0 ${w} ${h}`, height: h, role: 'img',
+        'aria-label': group.region + ': ' + T.year + ' kelp canopy against the ' + years + ' average and typical range; hover or tap for values' });
+      const text = (content, attrs) => { const node = svg('text', attrs); node.textContent = content; root.appendChild(node); };
+      text('% of average peak', { x: 0, y: 11 });
+      text('acres', { x: w, y: 11, 'text-anchor': 'end' });
+      for (let pct = 0; pct <= top; pct += pctStep) {
+        const py = y(pct / 100 * peak);
+        root.appendChild(svg('line', { x1: m.l, x2: w - m.r, y1: py, y2: py, stroke: pct === 0 ? css('--axis') : css('--grid'), 'stroke-width': 1 }));
+        text(pct + '%', { x: m.l - 7, y: py + 4, 'text-anchor': 'end' });
+      }
+      // Right-hand ticks restate the same scale in acres.
+      const topAcres = top / 100 * peak, acreStep = KELP.niceStep(topAcres, 4);
+      root.appendChild(svg('line', { x1: w - m.r, x2: w - m.r, y1: m.t, y2: h - m.b, stroke: css('--axis'), 'stroke-width': 1 }));
+      for (let acres = 0; acres <= topAcres; acres += acreStep) {
+        root.appendChild(svg('line', { x1: w - m.r, x2: w - m.r + 4, y1: y(acres), y2: y(acres), stroke: css('--axis'), 'stroke-width': 1 }));
+        text(acres.toLocaleString('en-US'), { x: w - m.r + 7, y: y(acres) + 4 });
+      }
+      const everyMonth = (w - m.l - m.r) / 12 >= 34;
+      for (let month = 0; month < 12; month++) {
+        const px = x(Date.UTC(T.year, month, 1));
+        root.appendChild(svg('line', { x1: px, x2: px, y1: h - m.b, y2: h - m.b + 4, stroke: css('--axis'), 'stroke-width': 1 }));
+        if (everyMonth || month % 2 === 0) text(MONTHS[month], { x: px, y: h - m.b + 17, 'text-anchor': month ? 'middle' : 'start' });
+      }
+      // Each value is a 4-week average, so the first one holds from the start of its window and the last to the end of its window.
+      // The last window of the year ends a day or two before 31 December; its value is carried to the end of the axis.
+      const present = cmid.map((_, j) => j).filter(j => mean[j] != null && low[j] != null && high[j] != null);
+      const firstEstimated = present.find(j => C.estimated[j]);
+      const point = (t, v) => x(t).toFixed(1) + ' ' + y(v).toFixed(1);
+      const curve = (values, slots, capStart, capEnd) => {
+        const a = slots[0], b = slots[slots.length - 1], end = Date.parse(CW[b].end) + 864e5;
+        return (capStart ? [point(Date.parse(CW[a].start), values[a])] : []).concat(slots.map(j => point(cmid[j], values[j])),
+          capEnd ? [point(t1 - end < 7 * 864e5 ? t1 : end, values[b])] : []);
+      };
+      const drawPart = (slots, capStart, capEnd, estimated) => {
+        if (slots.length < 1) return;
+        root.appendChild(svg('path', { fill: css('--band'), stroke: 'none', 'fill-opacity': estimated ? 0.5 : 1,
+          d: 'M' + curve(high, slots, capStart, capEnd).join('L') + 'L' + curve(low, slots, capStart, capEnd).reverse().join('L') + 'Z' }));
+        root.appendChild(svg('path', Object.assign({ d: 'M' + curve(mean, slots, capStart, capEnd).join('L'), fill: 'none', stroke: css('--mean'),
+          'stroke-width': estimated ? 2 : 2.5, 'stroke-linejoin': 'round' }, estimated ? { 'stroke-dasharray': '5 4' } : {})));
+      };
+      if (firstEstimated === undefined) drawPart(present, true, true, false);
+      else {
+        // The estimated stretch starts at the last window on file, so the two parts meet.
+        drawPart(present.filter(j => j < firstEstimated), true, false, false);
+        drawPart(present.filter(j => j >= firstEstimated - 1), false, true, true);
+      }
+      const paths = KELP.tracePaths(kelp, at);
+      root.appendChild(svg('path', { d: paths.bridge, fill: 'none', stroke: blue, 'stroke-width': 2.5, 'stroke-dasharray': '6 5' }));
+      root.appendChild(svg('path', { d: paths.solid, fill: 'none', stroke: blue, 'stroke-width': 3.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      group.planet_filled.forEach((filled, i) => {
+        if (filled && kelp[i] != null) root.appendChild(svg('circle', { cx: x(mid[i]), cy: y(kelp[i]), r: 4, fill: surface, stroke: blue, 'stroke-width': 2 }));
+      });
+      if (last >= 0) root.appendChild(svg('circle', { cx: x(mid[last]), cy: y(kelp[last]), r: 5.5, fill: blue, stroke: surface, 'stroke-width': 2 }));
+      const hair = svg('line', { y1: m.t, y2: h - m.b, stroke: css('--text-secondary'), 'stroke-width': 1, visibility: 'hidden' });
+      const dot = svg('circle', { r: 4.5, fill: blue, stroke: surface, 'stroke-width': 2, visibility: 'hidden' });
+      const hit = svg('rect', { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b, fill: 'transparent' });
+      root.appendChild(hair); root.appendChild(dot); root.appendChild(hit);
+      const tipBox = el('div', { class: 'tip', hidden: '' });
+      panel.appendChild(root); panel.appendChild(tipBox);
+
+      const self = { show(j, withTip) {
+        if (j < 0) { hair.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tipBox.hidden = true; return; }
+        const px = x(cmid[j]), i = windowOf[j];
+        hair.setAttribute('x1', px); hair.setAttribute('x2', px); hair.setAttribute('visibility', 'visible');
+        const seenValue = i < 0 ? null : kelp[i];
+        dot.setAttribute('visibility', seenValue == null ? 'hidden' : 'visible');
+        if (seenValue != null) { dot.setAttribute('cx', px); dot.setAttribute('cy', y(seenValue)); }
+        tipBox.hidden = !withTip;
+        if (!withTip) return;
+        tipBox.textContent = '';
+        tipBox.appendChild(el('div', { class: 'when', text: '4 weeks, ' + fmtDate(CW[j].start, false) + ' to ' + fmtDate(CW[j].end) }));
+        tipBox.appendChild(el('div', { class: 'row' }, [el('span', { class: 'key-line', style: 'border-color:' + blue }),
+          el('span', { class: 'nm', text: String(T.year) }),
+          el('b', { text: i < 0 ? 'Not measured yet' : seenValue == null ? 'No reliable view' : fmtNum(seenValue) + ' acres' })]));
+        if (mean[j] != null) tipBox.appendChild(el('div', { class: 'row' }, [el('span', { class: 'key-line', style: 'border-color:' + css('--mean') }),
+          el('span', { class: 'nm', text: 'Average' }), el('b', { text: fmtNum(mean[j]) + ' acres' })]));
+        if (low[j] != null && high[j] != null) tipBox.appendChild(el('div', { class: 'row' }, [el('span', { class: 'key-box', style: 'background:' + css('--band') }),
+          el('span', { class: 'nm', text: 'Typical range' + (group.range_is_sum ? ' (approx.)' : '') }),
+          el('b', { text: fmtNum(low[j]) + ' to ' + fmtNum(high[j]) + ' acres' })]));
+        if (seenValue != null) tipBox.appendChild(el('div', { class: 'row total foot', text:
+          fmtPct(group.percent_of_average[i]) + ' of the average for this time of year, ' + fmtPct(seenValue / peak * 100) + ' of the average peak' }));
+        const seen = i < 0 ? null : group.share_of_kelp_seen[i], looks = i < 0 ? null : group.satellite_looks[i];
+        const detail = [seen == null ? null : fmtPct(seen * 100) + ' of usual canopy seen clearly', looks == null ? null : looks + ' images',
+          i >= 0 && group.planet_filled[i] ? 'filled with PlanetScope' : null].filter(Boolean).join(' · ');
+        if (detail) tipBox.appendChild(el('div', { class: 'row foot', text: detail }));
+        if (C.estimated[j]) tipBox.appendChild(el('div', { class: 'row foot', text: 'Average and range estimated: not in the files yet' }));
+        if (C.carried[j]) tipBox.appendChild(el('div', { class: 'row foot', text: 'Average and range from last year\'s files (' + carriedYears + ')' }));
+        const rect = root.getBoundingClientRect(), left = px * rect.width / w;
+        const flipped = left + 14 + tipBox.offsetWidth > panel.clientWidth;
+        tipBox.style.left = Math.max(0, flipped ? left - 14 - tipBox.offsetWidth : left + 14) + 'px';
+        tipBox.style.top = (rect.top - panel.getBoundingClientRect().top + m.t) + 'px';
+      } };
+      panels.push(self);
+      hit.addEventListener('pointermove', evt => {
+        const rect = root.getBoundingClientRect(), px = (evt.clientX - rect.left) * (w / rect.width);
+        let best = 0;
+        cmid.forEach((t, j) => { if (Math.abs(x(t) - px) < Math.abs(x(cmid[best]) - px)) best = j; });
+        hover(best, self);
+      });
+      hit.addEventListener('pointerleave', () => hover(-1, null));
+    });
+  }
+
+  document.getElementById('title').textContent = 'Kelp canopy in ' + T.year + ' compared with ' + years;
+  const legend = document.getElementById('legend'), blue = css('--series-1');
+  legend.appendChild(el('li', {}, [el('span', { class: 'key-line', style: 'border-color:' + blue }), String(T.year)]));
+  legend.appendChild(el('li', {}, [el('span', { class: 'key-line', style: 'border-color:' + css('--mean') }), 'Average, ' + years]));
+  legend.appendChild(el('li', {}, [el('span', { class: 'key-box', style: 'background:' + css('--band') }), 'Typical range, ' + years + ' (10th to 90th percentile)']));
+  if (G.some(g => KELP.hasInnerGap(g.kelp_acres)))
+    legend.appendChild(el('li', {}, [el('span', { class: 'key-line dash', style: 'border-color:' + blue }), 'Too cloudy or foggy for an estimate: line bridged']));
+  if (C.estimated.some(Boolean))
+    legend.appendChild(el('li', {}, [el('span', { class: 'key-line dash', style: 'border-color:' + css('--mean') }), 'Average and range estimated (not in the files yet)']));
+  if (G.some(g => g.planet_filled.some(Boolean)))
+    legend.appendChild(el('li', {}, [el('span', { class: 'key-ring', style: 'border-color:' + blue }), 'Gap filled with PlanetScope']));
+  const approx = G.filter(g => g.range_is_sum).map(g => 'The typical range for ' + g.region + ' is approximate: it adds the ranges of ' +
+    g.members.join(' and ') + ', which is somewhat wider than the true range of the two together. ').join('');
+  // Said only while they apply: both sentences drop out once the files cover the whole year.
+  const carriedNote = C.carried.some(Boolean) ? 'For the weeks the ' + T.year + ' files do not reach yet, the average and range are carried over from last year\'s files (' +
+    carriedYears + '). ' : '';
+  const lastOnFile = C.estimated.indexOf(true) - 1, lastEnd = CW.length ? CW[CW.length - 1].end : null;
+  const shortNote = lastOnFile >= 0 ? 'The files hold no average or range yet for the weeks after ' + fmtDate(CW[lastOnFile].end) +
+    '; for those, both are estimated as a straight line to the early-January values and drawn lighter. ' :
+    lastEnd && (Date.UTC(T.year, 11, 31) - Date.parse(lastEnd)) / 864e5 >= 7 ? 'The files hold no average or range yet for the weeks after ' +
+    fmtDate(lastEnd) + ', so both stop there. ' : '';
+  document.getElementById('note').textContent = 'Floating kelp canopy seen by Landsat and Sentinel-2, as 4-week averages drawn at the middle of each window; the latest covers ' +
+    fmtDate(W[n - 1].start, false) + ' to ' + fmtDate(W[n - 1].end) + '. The left axis is percent of the region\'s average seasonal peak, the highest point of its ' +
+    years + ' average, so every region is on the same scale; the right axis gives the same values in acres. ' + approx + carriedNote + shortNote +
+    'Data: Tom Bell, CalOOS El Niño kelp tracker, run of ' + fmtDate(T.run_date) + '.';
+  KELP.onResize(draw, box);
+})();
+
+</script>
+</body>
+</html>

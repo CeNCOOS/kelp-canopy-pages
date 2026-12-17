@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedding the kelp plots</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --band: #e1e4e8; --mean: #5a6068;
+  --conf-low: #84b9f3; --conf-medium: #257de0; --conf-high: #0f4a96; --critical: #dc3c3d; --warning: #fbb315;
+  --land: #ecebe7; --coast: #c4c2bb; --sea: #ffffff; --range: #8a9099; --range-fill: #e3e6ea; --canopy: #f0148c;
+  --link: #1757ac;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --band: #2e3135; --mean: #a9aeb4;
+    --conf-low: #1757ac; --conf-medium: #338ced; --conf-high: #9dc8f7; --critical: #dc3c3d; --warning: #fbb315;
+    --land: #26282b; --coast: #3d4045; --sea: #191919; --range: #8d9299; --range-fill: #33373c; --canopy: #ff5cb0;
+    --link: #84b9f3;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --band: #2e3135; --mean: #a9aeb4;
+  --conf-low: #1757ac; --conf-medium: #338ced; --conf-high: #9dc8f7; --critical: #dc3c3d; --warning: #fbb315;
+  --land: #26282b; --coast: #3d4045; --sea: #191919; --range: #8d9299; --range-fill: #33373c; --canopy: #ff5cb0;
+  --link: #84b9f3;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body.viz-root { margin: 0; background: var(--page); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 40px; display: grid; gap: 16px; }
+h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; font-weight: 650; }
+h2 { font-size: 15px; margin: 0; font-weight: 600; }
+a { color: var(--link); }
+.sub, .note { color: var(--text-secondary); margin: 0; }
+.note { font-size: 12.5px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
+.card-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+button { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--axis);
+  border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+button:hover { background: var(--page); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-secondary); font-size: 12.5px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.key-line { width: 18px; height: 0; border-top: 3px solid; border-radius: 2px; }
+.key-line.dash { width: 22px; border-top-style: dashed; border-radius: 0; }
+.key-box { width: 11px; height: 11px; border-radius: 2px; }
+.key-ring { width: 11px; height: 11px; border-radius: 50%; border: 2px solid; }
+.key-dot { width: 11px; height: 11px; border-radius: 50%; }
+.chart { position: relative; margin-top: 8px; }
+.chart svg, .panel svg { display: block; width: 100%; overflow: visible; }
+.chart text, .panel text { fill: var(--text-secondary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.panels { display: grid; gap: 18px; margin-top: 12px; }
+.panel { position: relative; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; }
+.panel-head h3 { font-size: 14px; margin: 0; font-weight: 600; }
+.panel-head span { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.14); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; min-width: 240px; z-index: 5; }
+.tip .when { color: var(--text-secondary); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.tip .row b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.tip .row span.nm, .tip .row.foot { color: var(--text-secondary); }
+.tip .row .with { width: 5.5em; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.tip .row.head { color: var(--text-secondary); font-size: 11.5px; }
+.tip .row.head span:first-child { margin-left: auto; }
+.tip .total { border-top: 1px solid var(--grid); margin-top: 4px; padding-top: 4px; }
+.scroll { max-height: 340px; overflow: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 500; background: var(--surface-1); }
+thead { position: sticky; top: 0; }
+th.span { text-align: center; }
+th:first-child, td:first-child { text-align: left; }
+footer { color: var(--text-secondary); font-size: 12.5px; display: grid; gap: 6px; }
+footer p { margin: 0; }
+
+/* static maps */
+.maps { display: grid; gap: 18px; margin-top: 12px; }
+.maps-row { display: flex; gap: 16px; align-items: flex-start; }
+.maps figure { margin: 0; min-width: 0; }
+.maps svg { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+.maps figcaption { margin-top: 6px; }
+.maps figcaption b { display: block; font-size: 14px; font-weight: 600; }
+.maps figcaption span { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) {
+  .maps-row { flex-direction: column; }
+  .maps figure { flex: none !important; width: 100%; }
+}
+
+/* prose */
+.prose { display: grid; gap: 12px; }
+.prose h2 { font-size: 17px; margin-top: 8px; }
+.prose p, .prose ul { margin: 0; }
+.prose ul { padding-left: 20px; display: grid; gap: 4px; }
+.todo { background: #fff3c4; color: #5c4400; border-radius: 4px; padding: 0 4px; }
+.compare td, .compare th { white-space: normal; text-align: left; vertical-align: top; }
+
+/* index: embedded parts */
+.part { display: grid; gap: 8px; }
+.part iframe { width: 100%; border: 0; display: block; }
+pre.code { background: var(--page); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; overflow-x: auto;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0; }
+
+/* ?embed=1: the plot alone, for an iframe on another site */
+.embed body.viz-root { background: transparent; }
+.embed .wrap { padding: 0; max-width: none; gap: 10px; }
+.embed .page-head, .embed footer.page-foot { display: none; }
+.embed .card { border: 0; border-radius: 0; padding: 2px; background: transparent; }
+.no-title .card-head h2 { display: none; }
+
+/* Area map and table */
+.areamap { height: 600px; border-radius: 8px; background: var(--page); border: 1px solid var(--border); margin-top: 8px; z-index: 0; }
+@media (max-width: 620px) { .areamap { height: 420px; } }
+.map-msg { display: grid; place-items: center; height: 100%; color: var(--text-secondary); padding: 20px; text-align: center; }
+.zoom-to { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.zoom-to button { padding: 3px 10px; font-size: 12.5px; }
+.leaflet-container { font: inherit; }
+.leaflet-tooltip { font: 12.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #191919; }
+.leaflet-tooltip b { font-variant-numeric: tabular-nums; }
+.areas-table { overflow-x: auto; }
+.areas-table th:nth-child(3), .areas-table td:nth-child(3) { padding-right: 28px; }
+.areas-table th.left, .areas-table td.left { text-align: left; }
+.areas-table th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.areas-table td:first-child { white-space: normal; min-width: 150px; }
+.areas-table th, .areas-table td { padding: 5px 6px; }
+.areas-table tr.group td { background: var(--page); white-space: normal; text-align: left; font-weight: 400; }
+.areas-table tr.group td b { font-weight: 600; }
+/* On a narrow screen the table scrolls sideways; the region line stays in view. */
+.areas-table tr.group .group-text { position: sticky; left: 6px; width: fit-content; max-width: calc(100vw - 80px); }
+.areas-table tr.group .ref { display: block; color: var(--text-secondary); font-size: 12.5px; }
+.areas-table tr.link { cursor: pointer; }
+.areas-table tr.link:hover td { background: var(--page); }
+.status { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
+.status i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+<header class="page-head">
+  <h1>Embedding the kelp plots</h1>
+  <p class="sub"><a href="index.html">All kelp plots</a></p>
+</header>
+<section class="card">
+<div class="prose">
+  <p>Each plot is a page of its own. Put it in an <code>iframe</code> with <code>?embed=1</code>, which drops the page header and background so only the plot shows. The small script sets each frame's height to fit its plot, so there is no scrollbar and no fixed height to maintain.</p>
+  <pre class="code" id="snippet"></pre>
+  <h2>Pages</h2>
+  <ul>
+    <li><code>confidence.html</code>: the past year, by region, high and medium confidence (weekly maps, hectares)</li>
+    <li><code>climatology.html</code>: this year against the long-term record</li>
+    <li><code>areas.html</code>: canopy by area, an interactive map and a table (add <code>&amp;part=map</code> or <code>&amp;part=table</code> for one of the two)</li>
+    <li><code>maps.html</code>: canopy now and its historic range</li>
+    <li><code>about.html</code>: what the data are</li>
+  </ul>
+  <h2>Options</h2>
+  <ul>
+    <li><code>embed=1</code>: plot only, transparent background, light colours</li>
+    <li><code>theme=dark</code> or <code>theme=light</code>: match the host page. An embedded plot is light unless told otherwise; it does not follow the reader's system setting, because the host page may not.</li>
+    <li><code>title=0</code>: hide the plot's own title when the host page supplies one</li>
+  </ul>
+  <h2>Other ways to use them</h2>
+  <ul>
+    <li>The maps are also plain image files: <code>maps/kelp_map_north_coast.svg</code>, <code>maps/kelp_map_central_coast.svg</code>, <code>maps/kelp_map_southern_california.svg</code>. Use them in an <code>img</code> tag.</li>
+  </ul>
+</div>
+</section>
+
+</div>
+<script type="application/json" id="d-config">{"base_url":"https://cencoos.github.io/kelp-canopy-pages"}</script>
+<script>
+// Shared helpers for the kelp pages. Also handles ?embed=1, ?theme=light|dark and ?title=0.
+const KELP = (function () {
+  'use strict';
+  const params = new URLSearchParams(location.search), root = document.documentElement;
+  const embed = params.get('embed') === '1', theme = params.get('theme');
+  if (embed) root.classList.add('embed');
+  if (params.get('title') === '0') root.classList.add('no-title');
+  // An embedded plot follows the host page, not the reader's OS setting: light unless told otherwise.
+  if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
+  else if (embed) root.dataset.theme = 'light';
+
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function el(tag, attrs, kids) {
+    const node = document.createElement(tag);
+    for (const k in attrs || {}) {
+      if (k === 'text') node.textContent = attrs[k];
+      else if (k === 'style') node.style.cssText = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(kid => node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid));
+    return node;
+  }
+  function svg(tag, attrs) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs || {}) node.setAttribute(k, attrs[k]);
+    return node;
+  }
+  const css = name => getComputedStyle(document.body).getPropertyValue(name).trim();
+  function fmtDate(iso, withYear) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return d + ' ' + MONTHS[m - 1] + (withYear === false ? '' : ' ' + y);
+  }
+  const fmtNum = v => v == null ? 'n/a' : v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1);
+  const fmtPct = v => (v == null || !isFinite(v)) ? 'n/a' : v > 0 && v < 0.05 ? '<0.1%' : (v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1)) + '%';
+  function niceStep(max, target) {
+    const raw = max / target, mag = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+    return [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw) || mag;
+  }
+  // Line through the non-null points; a gap is bridged by a separate (dashed) path.
+  function tracePaths(values, at) {
+    let solid = '', bridge = '', prev = -1;
+    values.forEach((v, i) => {
+      if (v == null) return;
+      if (prev >= 0 && i - prev > 1) bridge += 'M' + at(prev, values[prev]) + 'L' + at(i, v);
+      solid += (prev >= 0 && i - prev === 1 ? 'L' : 'M' + at(i, v) + 'L') + at(i, v);
+      prev = i;
+    });
+    return { solid, bridge };
+  }
+  const hasInnerGap = values => values.some((v, i) => v == null && values.slice(0, i).some(u => u != null) && values.slice(i).some(u => u != null));
+  // Draw a chart at the width of its container, and again whenever that width changes.
+  // The container is measured here and the width handed to the chart, so the two cannot
+  // disagree. Inside a frame on another site the first measurement can be zero or stale,
+  // before the frame has its size; watching the container itself corrects that as soon as
+  // the real width is known.
+  function onResize(redraw, target) {
+    let drawn = target.clientWidth;
+    redraw(drawn);
+    const check = () => {
+      const now = target.clientWidth;
+      if (!now || now === drawn) return;  // height-only changes come from the embedding page resizing the iframe
+      drawn = now; redraw(now);
+    };
+    addEventListener('resize', check);
+    addEventListener('load', check);
+    if (window.ResizeObserver) new ResizeObserver(check).observe(target);
+  }
+  // Tell an embedding page how tall this document is, so its iframe can fit without a scrollbar.
+  function reportHeight() {
+    if (window.parent === window) return;
+    window.parent.postMessage({ type: 'caloos-kelp:height', height: Math.ceil(root.getBoundingClientRect().height) }, '*');
+  }
+  if (window.ResizeObserver) new ResizeObserver(reportHeight).observe(document.body);
+  addEventListener('load', reportHeight);
+  // The embedding page asks again if it started listening after the first report.
+  addEventListener('message', event => { if (event.data && event.data.type === 'caloos-kelp:measure') reportHeight(); });
+  const data = id => JSON.parse(document.getElementById(id).textContent);
+  return { MONTHS, el, svg, css, fmtDate, fmtNum, fmtPct, niceStep, tracePaths, hasInnerGap, onResize, data, embed };
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const base = KELP.data('d-config').base_url.replace(/\/$/, '');
+  document.getElementById('snippet').textContent =
+    '<iframe data-kelp-embed src="' + base + '/climatology.html?embed=1"\n' +
+    '        title="Kelp canopy this year compared with the long-term record"\n' +
+    '        style="width:100%;border:0" height="900" loading="lazy"></iframe>\n' +
+    '<script async src="' + base + '/embed.js"><\/script>';
+})();
+
+</script>
+</body>
+</html>
